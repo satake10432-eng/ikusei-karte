@@ -1,0 +1,546 @@
+<meta charset="utf-8" />
+<title>新人カルテ｜進捗一括管理</title>
+<style>
+  :root {
+    --bg: #eef2f9;
+    --panel: #ffffff;
+    --panel2: #f5f8fd;
+    --line: #e4e9f2;
+    --line2: #d2dbea;
+    --ink: #1c2333;
+    --sub: #667089;
+    --faint: #97a0b5;
+    --acc: #5b6ef5;
+    --acc2: #06b6d4;
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --g1: #5b6ef5;
+    --g2: #0891b2;
+    --grad: linear-gradient(135deg, #5b6ef5, #06b6d4);
+    --sh1: 0 1px 2px rgba(16,24,40,.05);
+    --sh2: 0 6px 22px rgba(16,24,40,.10);
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); }
+  body {
+    margin: 0; color: var(--ink);
+    font-family: -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+    line-height: 1.6; min-height: 100vh;
+    background:
+      radial-gradient(900px 460px at 8% -8%, rgba(91,110,245,.12), transparent 60%),
+      radial-gradient(800px 420px at 100% -5%, rgba(6,182,212,.10), transparent 55%),
+      var(--bg);
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 26px 18px 80px; }
+
+  .top { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:22px; flex-wrap:wrap; }
+  .brand h1 { margin:0; font-size:22px; letter-spacing:.02em; font-weight:800;
+    background: var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .brand p { margin:3px 0 0; font-size:12.5px; color:var(--sub); }
+  .top-actions { display:flex; gap:8px; }
+
+  button { font:inherit; cursor:pointer; border:1px solid transparent; border-radius:11px;
+    padding:9px 15px; font-weight:700; color:#fff; background:var(--grad);
+    transition: transform .12s, box-shadow .12s, border-color .15s, background .15s; }
+  button:hover { transform:translateY(-1px); box-shadow:0 6px 16px rgba(91,110,245,.30); }
+  button.ghost { background:#fff; border-color:var(--line2); color:var(--ink); box-shadow:var(--sh1); }
+  button.ghost:hover { border-color:var(--acc); box-shadow:var(--sh1); }
+  button.sub { background:var(--panel2); color:var(--ink); border-color:var(--line); }
+  button.sub:hover { box-shadow:none; border-color:var(--line2); }
+  button.tiny { padding:6px 11px; font-size:12px; border-radius:9px; }
+
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
+  .kpi { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:15px 17px;
+    position:relative; overflow:hidden; box-shadow:var(--sh1); }
+  .kpi::before { content:""; position:absolute; inset:0 auto 0 0; width:4px; background:var(--grad); }
+  .kpi .num { font-size:27px; font-weight:800; }
+  .kpi .num span { font-size:14px; }
+  .kpi .lbl { font-size:11.5px; color:var(--sub); margin-top:1px; }
+  .kpi.alert .num { color:var(--danger); }
+
+  .demobar { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    background:linear-gradient(135deg, rgba(91,110,245,.10), rgba(6,182,212,.08));
+    border:1px solid var(--line2); border-radius:16px; padding:13px 18px; margin-bottom:18px; }
+  .demobar .txt b { display:block; font-size:13.5px; }
+  .demobar .txt span { font-size:11.5px; color:var(--sub); }
+  .demobtns { display:flex; gap:8px; flex-wrap:wrap; }
+
+  .controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { padding:6px 13px; border-radius:999px; font-size:13px; font-weight:700; cursor:pointer;
+    background:#fff; border:1px solid var(--line); color:var(--sub); box-shadow:var(--sh1); transition:.12s; }
+  .chip:hover { color:var(--ink); border-color:var(--line2); }
+  .chip.on { color:#fff; background:var(--grad); border-color:transparent; box-shadow:0 4px 12px rgba(91,110,245,.35); }
+  .right-ctrls { display:flex; gap:8px; align-items:center; }
+  select { font:inherit; background:#fff; color:var(--ink); border:1px solid var(--line);
+    border-radius:10px; padding:8px 11px; box-shadow:var(--sh1); }
+  .seg { display:flex; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; box-shadow:var(--sh1); }
+  .seg button { background:transparent; border:none; border-radius:0; color:var(--sub); padding:8px 14px; box-shadow:none; }
+  .seg button:hover { transform:none; color:var(--ink); box-shadow:none; }
+  .seg button.on { background:var(--grad); color:#fff; }
+
+  .unit-head { display:flex; align-items:center; gap:10px; margin:20px 0 10px; }
+  .unit-head .badge { width:30px; height:30px; border-radius:9px; display:grid; place-items:center;
+    font-weight:800; background:var(--grad); color:#fff; font-size:14px; }
+  .unit-head h3 { margin:0; font-size:14px; letter-spacing:.03em; }
+  .unit-head .count { font-size:12px; color:var(--faint); }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px,1fr)); gap:13px; }
+  .pcard { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px;
+    cursor:pointer; position:relative; box-shadow:var(--sh1); transition:.14s; }
+  .pcard:hover { border-color:var(--acc); transform:translateY(-2px); box-shadow:var(--sh2); }
+  .pcard .nm { font-size:16px; font-weight:800; }
+  .pcard .meta { font-size:11.5px; color:var(--sub); margin-top:1px; }
+  .pcard .flag { position:absolute; top:14px; right:14px; font-size:11px; font-weight:800; color:#fff;
+    background:linear-gradient(135deg,#ef4444,#f97316); padding:3px 9px; border-radius:999px; }
+  .gbadge { display:inline-block; font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; margin-top:9px; }
+  .gbadge.G1 { color:#3a46c0; background:rgba(91,110,245,.12); border:1px solid rgba(91,110,245,.3); }
+  .gbadge.G2 { color:#0a7290; background:rgba(6,182,212,.12); border:1px solid rgba(6,182,212,.32); }
+  .bars { margin-top:12px; display:grid; gap:9px; }
+  .barline .top { display:flex; justify-content:space-between; font-size:11.5px; color:var(--sub); margin-bottom:3px; }
+  .barline .top b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  .meter { height:8px; background:#eaeef6; border-radius:999px; overflow:hidden; }
+  .meter > i { display:block; height:100%; border-radius:999px; background:var(--grad); transition:width .5s ease; }
+  .meter.low > i { background:linear-gradient(90deg,#ef4444,#f97316); }
+  .meter.test > i { background:linear-gradient(90deg,#5b6ef5,#8b5cf6); }
+  .meter.skill > i { background:linear-gradient(90deg,#06b6d4,#10b981); }
+
+  .tbl { width:100%; border-collapse:separate; border-spacing:0 7px; }
+  .tbl th { text-align:left; font-size:11px; color:var(--faint); font-weight:700; letter-spacing:.05em; padding:0 12px 4px; }
+  .tbl td { background:var(--panel); border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    padding:11px 12px; font-size:13.5px; vertical-align:middle; }
+  .tbl tr { cursor:pointer; }
+  .tbl tr:hover td { background:var(--panel2); }
+  .tbl td:first-child { border-left:1px solid var(--line); border-radius:12px 0 0 12px; }
+  .tbl td:last-child { border-right:1px solid var(--line); border-radius:0 12px 12px 0; }
+  .tbl .pnm { font-weight:800; }
+  .minibar { width:96px; } .minibar .meter { height:6px; } .minibar .v { font-size:11px; color:var(--sub); }
+  .pill { font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; }
+  .pill.warn { color:#fff; background:linear-gradient(135deg,#ef4444,#f97316); }
+  .pill.ok { color:#0a7d50; background:rgba(16,185,129,.14); border:1px solid rgba(16,185,129,.34); }
+
+  .overlay { position:fixed; inset:0; background:rgba(28,35,51,.42); backdrop-filter:blur(3px);
+    display:none; align-items:flex-start; justify-content:center; padding:28px 16px; overflow-y:auto; z-index:40; }
+  .overlay.open { display:flex; }
+  .modal { background:var(--panel); border:1px solid var(--line2); border-radius:20px; width:100%; max-width:660px;
+    box-shadow:var(--sh2); animation:pop .16s ease; }
+  @keyframes pop { from{transform:scale(.97); opacity:0;} to{transform:scale(1); opacity:1;} }
+  .mhead { padding:20px 22px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .mhead h3 { margin:0; font-size:20px; font-weight:800; }
+  .mhead .meta { font-size:12.5px; color:var(--sub); margin-top:3px; }
+  .mbody { padding:18px 22px 24px; }
+  .sec { margin-top:20px; }
+  .sec > .label { font-size:11px; color:var(--faint); font-weight:800; letter-spacing:.05em; margin-bottom:7px; text-transform:uppercase; }
+  .next { border-radius:14px; padding:15px 17px; font-weight:800; font-size:15px;
+    background:linear-gradient(135deg, rgba(91,110,245,.12), rgba(6,182,212,.10)); border:1px solid var(--line2); }
+  .next small { display:block; font-weight:500; color:var(--sub); margin-top:4px; font-size:12px; }
+  .next.promote { background:linear-gradient(135deg, rgba(16,185,129,.16), rgba(6,182,212,.12)); }
+  .chk { display:flex; align-items:center; gap:10px; padding:9px 11px; border:1px solid var(--line); border-radius:11px;
+    background:var(--panel2); margin-bottom:7px; cursor:pointer; transition:.12s; }
+  .chk:hover { border-color:var(--line2); }
+  .chk.done { border-color:rgba(16,185,129,.4); background:rgba(16,185,129,.08); }
+  .chk .box { width:20px; height:20px; border-radius:6px; border:1.5px solid var(--line2); display:grid; place-items:center; flex:0 0 auto; font-size:13px; color:#fff; }
+  .chk.done .box { background:linear-gradient(135deg,#06b6d4,#10b981); border-color:transparent; }
+  .chk .t { font-size:13.5px; }
+  .chk.done .t { color:var(--sub); text-decoration:line-through; }
+  .scores { display:flex; gap:7px; flex-wrap:wrap; }
+  .schip { background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:5px 10px; font-size:12.5px; }
+  .memo { border:1px solid var(--line); border-radius:11px; padding:10px 12px; margin-bottom:8px; background:var(--panel2); }
+  .memo .meta { font-size:10.5px; color:var(--faint); margin-bottom:3px; display:flex; gap:8px; align-items:center; }
+  .tag { font-size:10px; font-weight:800; padding:1px 8px; border-radius:999px; background:rgba(91,110,245,.14); color:#3a46c0; border:1px solid rgba(91,110,245,.3); }
+  input, textarea { font:inherit; width:100%; padding:9px 11px; background:#fff; color:var(--ink);
+    border:1px solid var(--line); border-radius:10px; margin-top:4px; }
+  textarea { resize:vertical; min-height:58px; }
+  .field { margin-bottom:9px; } .field label { font-size:11.5px; color:var(--sub); font-weight:700; }
+  .row2 { display:flex; gap:10px; } .row2 > div { flex:1; }
+  .inline-form { background:var(--panel2); border:1px dashed var(--line2); border-radius:12px; padding:12px; margin-top:8px; }
+  .hint { font-size:12px; color:var(--faint); }
+  .toggle-follow { display:inline-flex; align-items:center; gap:9px; font-size:13px; cursor:pointer; user-select:none; }
+  .sw { width:42px; height:24px; border-radius:999px; background:var(--line2); position:relative; transition:.15s; flex:0 0 auto; }
+  .sw::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:var(--sh1); transition:.15s; }
+  .sw.on { background:linear-gradient(135deg,#ef4444,#f97316); } .sw.on::after { left:21px; }
+
+  .toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px);
+    background:#1c2333; color:#fff; padding:13px 20px; border-radius:13px; box-shadow:var(--sh2);
+    font-size:13.5px; font-weight:700; max-width:90%; opacity:0; pointer-events:none; transition:.25s; z-index:60; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .skill-edit-row { display:flex; gap:7px; margin-bottom:6px; align-items:center; }
+  .skill-edit-row input { margin-top:0; }
+
+  @media (max-width:640px){ .kpis{ grid-template-columns:repeat(2,1fr);} .tbl .hide-sp{ display:none;} }
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <h1>新人カルテ — 進捗一括管理</h1>
+      <p>育成チーム用ダッシュボード ／ ユニット別に新人の状態をひと目で。</p>
+    </div>
+    <div class="top-actions">
+      <button class="ghost" id="addBtn">＋ 新人</button>
+      <button class="ghost" id="settingsBtn">⚙ 設定</button>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="demobar">
+    <div class="txt">
+      <b>🔄 連携デモ（実演用）</b>
+      <span>確認テストの点数は連携で自動反映されます。ボタンで「取り込み → 習熟度・進捗の自動更新」を実演。※実際の連携はしていません。</span>
+    </div>
+    <div class="demobtns">
+      <button id="syncBtn">🔄 ラーニングボックスと連携</button>
+      <button class="sub" id="resetBtn">↺ サンプルに戻す</button>
+    </div>
+  </div>
+
+  <div id="addForm" class="inline-form" style="display:none; margin-bottom:16px;">
+    <div class="row2">
+      <div class="field"><label>名前</label><input id="nName" placeholder="例：田中さん" /></div>
+      <div class="field"><label>ユニット</label><select id="nUnit"></select></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>担当メンター</label><input id="nMentor" placeholder="例：山田" /></div>
+      <div class="field"><label>グレード</label><select id="nGrade"></select></div>
+    </div>
+    <p class="hint">※テストの点数は連携で自動反映されるため、ここでは入力しません（最初は0点スタート）。</p>
+    <button id="saveNew">追加する</button>
+    <button class="sub" id="cancelNew">やめる</button>
+  </div>
+
+  <div class="controls">
+    <div class="chips" id="unitChips"></div>
+    <div class="right-ctrls">
+      <select id="sortSel">
+        <option value="follow">並び：要フォロー優先</option>
+        <option value="test">並び：テスト点数 低い順</option>
+        <option value="skill">並び：スキル達成率 低い順</option>
+        <option value="name">並び：名前順</option>
+      </select>
+      <div class="seg">
+        <button id="viewTable" class="on">表</button>
+        <button id="viewCard">カード</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<div class="overlay" id="overlay2"><div class="modal" id="modal2"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 初期設定 ===== */
+const DEFAULT_CFG = {
+  passLine: 80, followSkillPct: 50, seq: 0,
+  grades: [
+    { id:"G1", name:"グレード1（プレイヤー）", skills:[
+      {id:"g1a",label:"投稿（フィード）を作成できる"},
+      {id:"g1b",label:"ストーリーズを投稿できる"},
+      {id:"g1c",label:"画像リールを作成できる"},
+      {id:"g1d",label:"AIに好かれる画像選定ができる"},
+      {id:"g1e",label:"流入が増えるハッシュタグがわかる"},
+      {id:"g1f",label:"Social driveで分析ができる"},
+      {id:"g1g",label:"レポートを記載できる"},
+      {id:"g1h",label:"Canvaで青空加工・ぼかし加工ができる"},
+      {id:"g1i",label:"スタンダードアカウントの運用ができる"},
+    ]},
+    { id:"G2", name:"グレード2（スタンダード）", skills:[
+      {id:"g2a",label:"フォロワー +200/月（フォロー制限時も適切に対応）"},
+      {id:"g2b",label:"2アカウント以上を運用できる"},
+      {id:"g2c",label:"メンバー予約投稿のWチェックができる"},
+      {id:"g2d",label:"クライアント提出レベルのレポートを一人で作成できる"},
+      {id:"g2e",label:"マニュアルに沿った運用が定着している"},
+      {id:"g2f",label:"インプットしたノウハウを確実に実行できる"},
+    ]},
+  ]
+};
+const UNITS = ["A","B","C","D","E","F","G","H"];
+const TAGS = ["スタンス","コミュニケーション","タスク管理","業務スキル","その他"];
+
+function seed(){ return [
+  { id:1, name:"田中さん", unit:"A", mentor:"山田", grade:"G1", test:84,
+    testHist:[{date:"2026-05-22",v:66},{date:"2026-06-05",v:84}],
+    done:{g1a:1,g1b:1,g1d:1}, follow:false,
+    memos:[{date:"2026-06-05",who:"山田",tag:"業務スキル",text:"投稿の構成は理解が早い。アカウント別のトンマナはまだ要フォロー。"}] },
+  { id:2, name:"佐藤さん", unit:"A", mentor:"山田", grade:"G1", test:42,
+    testHist:[{date:"2026-06-12",v:42}], done:{g1a:1}, follow:false,
+    memos:[{date:"2026-06-12",who:"鈴木L",tag:"タスク管理",text:"まじめだが基礎インプットに時間がかかり気味。復習を一緒に。"}] },
+  { id:3, name:"高橋さん", unit:"B", mentor:"佐々木", grade:"G1", test:88,
+    testHist:[{date:"2026-05-30",v:78},{date:"2026-06-14",v:88}],
+    done:{g1a:1,g1b:1,g1c:1,g1d:1,g1e:1,g1f:1,g1g:1,g1h:1,g1i:1}, follow:false,
+    memos:[{date:"2026-06-14",who:"佐々木",tag:"スタンス",text:"自走間近。判断が早く安定。昇格を検討してよさそう。"}] },
+  { id:4, name:"伊藤さん", unit:"B", mentor:"佐々木", grade:"G2", test:90,
+    testHist:[{date:"2026-04-20",v:82},{date:"2026-06-01",v:90}],
+    done:{g2a:1,g2b:1,g2e:1}, follow:false,
+    memos:[{date:"2026-06-01",who:"佐々木",tag:"コミュニケーション",text:"2アカウント運用に挑戦中。Wチェックの精度を上げたい。"}] },
+  { id:5, name:"渡辺さん", unit:"C", mentor:"中村", grade:"G1", test:71,
+    testHist:[{date:"2026-06-10",v:71}], done:{g1a:1,g1b:1}, follow:true,
+    memos:[{date:"2026-06-10",who:"中村",tag:"スタンス",text:"遅刻が気になる。アリエナイ基準を改めて確認したい（手動で要フォロー）。"}] },
+]; }
+
+/* ===== 保存 ===== */
+const KEY = "ikusei_karte_v3";
+let cfg, people;
+(function load(){
+  try { const raw=JSON.parse(localStorage.getItem(KEY)); if(raw){ cfg=raw.cfg; people=raw.people; return; } } catch(e){}
+  cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)); people=seed();
+})();
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({cfg, people})); } catch(e) { /* 保存できない環境でも画面は動かす */ } }
+
+const state = { unit:"ALL", view:"table", sort:"follow" };
+let curCard=null, editingMemo=null;   // 開いているカルテと編集中メモのindex
+const $ = id => document.getElementById(id);
+
+/* ===== ヘルパー ===== */
+function grade(p){ return cfg.grades.find(g=>g.id===p.grade) || cfg.grades[0]; }
+function skillsOf(p){ return grade(p).skills; }
+function skillPct(p){ const s=skillsOf(p); if(!s.length) return 0; return Math.round(s.filter(x=>p.done[x.id]).length/s.length*100); }
+function isFollow(p){ return p.follow || p.test<cfg.passLine || skillPct(p)<cfg.followSkillPct; }
+function nextAction(p){
+  if(p.test<cfg.passLine) return {main:`確認テストを${cfg.passLine}点までもう一息（現在 ${p.test}点）`, sub:"ラーニングボックスの該当パートを復習して再受験しよう。", kind:"test"};
+  const undone=skillsOf(p).filter(s=>!p.done[s.id]);
+  if(undone.length) return {main:`次は「${undone[0].label}」に挑戦しよう`, sub: undone.length>1?`このあと残り ${undone.length-1} 項目：`+undone.slice(1).map(s=>s.label).join(" / "):"これが現グレード最後の項目！", kind:"skill"};
+  if(p.grade==="G1") return {main:"昇格条件クリア！🎉 グレード2へ", sub:"テスト合格＋全スキル達成。リーダーに昇格を相談しよう。", kind:"promote"};
+  return {main:"グレード2の条件もクリア！", sub:"クライアントを任せられる状態。次のステップへ。", kind:"promote"};
+}
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function meterEl(cls,v){ return `<div class="meter ${cls}"><i style="width:${v}%"></i></div>`; }
+function today(){ return new Date().toISOString().slice(0,10); }
+
+/* ===== 並び替え・グループ ===== */
+function sorter(a,b){
+  if(state.sort==="name") return a.name.localeCompare(b.name,"ja");
+  if(state.sort==="test") return a.test-b.test;
+  if(state.sort==="skill") return skillPct(a)-skillPct(b);
+  const fa=isFollow(a)?0:1, fb=isFollow(b)?0:1; return fa-fb || a.test-b.test;
+}
+function groups(){
+  let list=people.slice();
+  if(state.unit!=="ALL") list=list.filter(p=>p.unit===state.unit);
+  list.sort(sorter);
+  if(state.unit!=="ALL") return [{unit:state.unit, items:list}];
+  const us=[...new Set(list.map(p=>p.unit))].sort();
+  return us.map(u=>({unit:u, items:list.filter(p=>p.unit===u)}));
+}
+
+/* ===== 描画 ===== */
+function renderKPIs(){
+  const total=people.length, follow=people.filter(isFollow).length;
+  const avgT=total?Math.round(people.reduce((s,p)=>s+p.test,0)/total):0;
+  const avgS=total?Math.round(people.reduce((s,p)=>s+skillPct(p),0)/total):0;
+  $("kpis").innerHTML=`
+    <div class="kpi"><div class="num">${total}</div><div class="lbl">新人の人数</div></div>
+    <div class="kpi ${follow?'alert':''}"><div class="num">${follow}</div><div class="lbl">⚠️ 要フォロー</div></div>
+    <div class="kpi"><div class="num">${avgT}<span>点</span></div><div class="lbl">平均テスト点数</div></div>
+    <div class="kpi"><div class="num">${avgS}<span>%</span></div><div class="lbl">平均スキル達成率</div></div>`;
+}
+function renderChips(){
+  const us=[...new Set(people.map(p=>p.unit))].sort();
+  const el=$("unitChips");
+  el.innerHTML=[`<div class="chip ${state.unit==='ALL'?'on':''}" data-u="ALL">全ユニット</div>`]
+    .concat(us.map(u=>`<div class="chip ${state.unit===u?'on':''}" data-u="${u}">ユニット${u}</div>`)).join("");
+  el.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{ state.unit=c.dataset.u; renderAll(); }));
+}
+function renderList(){
+  const el=$("list");
+  if(!people.length){ el.innerHTML=`<div class="hint" style="padding:20px">まだ新人がいません。「＋新人」から追加してください。</div>`; return; }
+  el.innerHTML=groups().map(g=>{
+    const head=(state.unit==="ALL")?`<div class="unit-head"><div class="badge">${g.unit}</div><h3>ユニット${g.unit}</h3><span class="count">${g.items.length}名</span></div>`:"";
+    return head+(state.view==="card"?cardGrid(g.items):table(g.items));
+  }).join("");
+  el.querySelectorAll("[data-id]").forEach(x=>x.addEventListener("click",()=>openCard(+x.dataset.id)));
+}
+function cardGrid(items){
+  return `<div class="grid">`+items.map(p=>{
+    const sp=skillPct(p), low=p.test<cfg.passLine;
+    return `<div class="pcard" data-id="${p.id}">
+      ${isFollow(p)?'<span class="flag">⚠️ 要フォロー</span>':''}
+      <div class="nm">${esc(p.name)}</div>
+      <div class="meta">ユニット${p.unit}・担当 ${esc(p.mentor||'未設定')}</div>
+      <span class="gbadge ${p.grade}">${grade(p).name}</span>
+      <div class="bars">
+        <div class="barline"><div class="top"><span>確認テスト</span><b>${p.test}点</b></div>${meterEl('test'+(low?' low':''),p.test)}</div>
+        <div class="barline"><div class="top"><span>スキル達成率</span><b>${sp}%</b></div>${meterEl('skill',sp)}</div>
+      </div></div>`;
+  }).join("")+`</div>`;
+}
+function table(items){
+  return `<table class="tbl"><thead><tr><th>名前</th><th>グレード</th><th>テスト</th><th>スキル</th><th class="hide-sp">担当</th><th>状態</th></tr></thead><tbody>`+
+  items.map(p=>{ const sp=skillPct(p), low=p.test<cfg.passLine;
+    return `<tr data-id="${p.id}">
+      <td class="pnm">${esc(p.name)}</td>
+      <td><span class="gbadge ${p.grade}">${p.grade}</span></td>
+      <td><div class="minibar"><div class="v">${p.test}点</div>${meterEl('test'+(low?' low':''),p.test)}</div></td>
+      <td><div class="minibar"><div class="v">${sp}%</div>${meterEl('skill',sp)}</div></td>
+      <td class="hide-sp">${esc(p.mentor||'—')}</td>
+      <td>${isFollow(p)?'<span class="pill warn">要フォロー</span>':'<span class="pill ok">順調</span>'}</td>
+    </tr>`; }).join("")+`</tbody></table>`;
+}
+
+/* ===== 個人カルテ ===== */
+function openCard(id){
+  const p=people.find(x=>x.id===id); if(!p) return;
+  if(curCard!==id){ editingMemo=null; curCard=id; }   // 別の人を開いたら編集状態をリセット
+  const na=nextAction(p), sp=skillPct(p);
+  const scores=p.testHist.length?p.testHist.map(s=>`<span class="schip">${s.date}：<b>${s.v}点</b></span>`).join(""):'<span class="hint">テスト点数なし（連携で反映されます）</span>';
+  const skills=skillsOf(p).map(s=>`<div class="chk ${p.done[s.id]?'done':''}" data-sk="${s.id}"><div class="box">${p.done[s.id]?'✓':''}</div><div class="t">${esc(s.label)}</div></div>`).join("");
+  const memos=p.memos.length?p.memos.map((m,i)=>({m,i})).reverse().map(({m,i})=>{
+    if(i===editingMemo){
+      return `<div class="memo">
+        <div class="row2">
+          <div class="field"><label>書く人</label><input id="emWho" value="${esc(m.who)}"/></div>
+          <div class="field"><label>観点タグ</label><select id="emTag">${TAGS.map(t=>`<option ${t===m.tag?'selected':''}>${t}</option>`).join("")}</select></div>
+        </div>
+        <div class="field"><label>メモ</label><textarea id="emText">${esc(m.text)}</textarea></div>
+        <button class="sub tiny" data-act="savememo" data-mi="${i}">保存</button>
+        <button class="sub tiny" data-act="cancelmemo">やめる</button>
+      </div>`;
+    }
+    return `<div class="memo"><div class="meta">${m.date}・${esc(m.who)} ${m.tag?`<span class="tag">${esc(m.tag)}</span>`:''}
+      <span style="margin-left:auto; display:flex; gap:6px;">
+        <button class="sub tiny" data-act="editmemo" data-mi="${i}">編集</button>
+        <button class="sub tiny" data-act="delmemo" data-mi="${i}">削除</button>
+      </span></div>${esc(m.text)}</div>`;
+  }).join(""):'<div class="hint">まだメモがありません。</div>';
+  $("modal").innerHTML=`
+    <div class="mhead">
+      <div><h3>${esc(p.name)}</h3><div class="meta">ユニット${p.unit}・担当 ${esc(p.mentor||'未設定')}・<span class="gbadge ${p.grade}">${grade(p).name}</span></div></div>
+      <button class="sub" data-act="close">✕ 閉じる</button>
+    </div>
+    <div class="mbody">
+      <div class="sec"><div class="label">🎯 次アクション</div>
+        <div class="next ${na.kind==='promote'?'promote':''}">${esc(na.main)}<small>${esc(na.sub)}</small></div></div>
+      <div class="sec"><div class="label">確認テスト（習熟度）・合格ライン ${cfg.passLine}点 ／ 点数は連携で自動反映</div>
+        <div class="barline"><div class="top"><span>現在のスコア</span><b>${p.test}点</b></div>${meterEl('test'+(p.test<cfg.passLine?' low':''),p.test)}</div>
+        <div class="scores" style="margin-top:9px">${scores}</div></div>
+      <div class="sec"><div class="label">✅ スキルチェック（${grade(p).name}）　達成率 ${sp}%</div>
+        ${skills}
+        ${p.grade==="G1"?`<button class="sub tiny" data-act="promote" style="margin-top:6px">▲ グレード2へ進級</button>`:''}</div>
+      <div class="sec"><div class="label">💬 定性メモ（観点タグ付き）</div>
+        ${memos}
+        <div class="inline-form">
+          <div class="row2">
+            <div class="field"><label>書く人</label><input id="moWho" placeholder="例：メンター名"/></div>
+            <div class="field"><label>観点タグ</label><select id="moTag">${TAGS.map(t=>`<option>${t}</option>`).join("")}</select></div>
+          </div>
+          <div class="field"><label>メモ</label><textarea id="moText" placeholder="様子・気づき・困っていそうな点など"></textarea></div>
+          <button class="sub tiny" data-act="addmemo">メモを追加</button>
+        </div></div>
+      <div class="sec"><div class="label">要フォロー（手動）</div>
+        <div class="toggle-follow" data-act="togglefollow"><div class="sw ${p.follow?'on':''}"></div><span>メンター判断で「要フォロー」を立てる${(p.test<cfg.passLine||sp<cfg.followSkillPct)?'（※今は数値条件でも自動点灯中）':''}</span></div></div>
+    </div>`;
+  // ハンドラ登録（インラインonclickは使わない）
+  const m=$("modal");
+  m.querySelector('[data-act="close"]').addEventListener("click", closeCard);
+  m.querySelectorAll("[data-sk]").forEach(el=>el.addEventListener("click",()=>{ const k=el.dataset.sk; p.done[k]=p.done[k]?0:1; save(); openCard(id); renderAll(); }));
+  const pr=m.querySelector('[data-act="promote"]'); if(pr) pr.addEventListener("click",()=>promote(id));
+  m.querySelector('[data-act="addmemo"]').addEventListener("click",()=>{
+    const t=m.querySelector("#moText").value.trim(); if(!t){ alert("メモを入れてください"); return; }
+    p.memos.push({date:today(), who:m.querySelector("#moWho").value.trim()||"名無し", tag:m.querySelector("#moTag").value, text:t});
+    save(); openCard(id); toast("メモを追加しました");
+  });
+  m.querySelectorAll('[data-act="editmemo"]').forEach(b=>b.addEventListener("click",()=>{ editingMemo=+b.dataset.mi; openCard(id); }));
+  m.querySelectorAll('[data-act="delmemo"]').forEach(b=>b.addEventListener("click",()=>{
+    if(!confirm("このメモを削除しますか？")) return;
+    p.memos.splice(+b.dataset.mi,1); editingMemo=null; save(); openCard(id); toast("メモを削除しました");
+  }));
+  const sm=m.querySelector('[data-act="savememo"]');
+  if(sm) sm.addEventListener("click",()=>{
+    const i=+sm.dataset.mi, t=m.querySelector("#emText").value.trim();
+    if(!t){ alert("メモを入れてください"); return; }
+    p.memos[i].text=t; p.memos[i].who=m.querySelector("#emWho").value.trim()||"名無し"; p.memos[i].tag=m.querySelector("#emTag").value;
+    editingMemo=null; save(); openCard(id); toast("メモを更新しました");
+  });
+  const cm=m.querySelector('[data-act="cancelmemo"]');
+  if(cm) cm.addEventListener("click",()=>{ editingMemo=null; openCard(id); });
+  m.querySelector('[data-act="togglefollow"]').addEventListener("click",()=>{ p.follow=!p.follow; save(); openCard(id); renderAll(); });
+  $("overlay").classList.add("open");
+}
+function closeCard(){ $("overlay").classList.remove("open"); curCard=null; editingMemo=null; }
+function promote(id){ const p=people.find(x=>x.id===id); p.grade="G2"; save(); openCard(id); renderAll(); toast(`${p.name} をグレード2へ進級しました`); }
+
+/* ===== 連携デモ ===== */
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(window.__tt); window.__tt=setTimeout(()=>t.classList.remove("show"),4600); }
+$("syncBtn").addEventListener("click",()=>{
+  let promoted=0;
+  people.forEach(p=>{
+    const bump=4+Math.floor(Math.random()*16); p.test=Math.min(100,p.test+bump); p.testHist.push({date:today(),v:p.test});
+    const undone=skillsOf(p).filter(s=>!p.done[s.id]); if(undone.length) p.done[undone[0].id]=1;
+    if(p.test>=cfg.passLine && skillsOf(p).every(s=>p.done[s.id]) && p.grade==="G1"){ p.grade="G2"; promoted++; }
+  });
+  save(); renderAll();
+  let m="連携しました（デモ）：最新テスト点数を取り込み、習熟度・スキルを自動更新しました";
+  if(promoted) m+=` ／ ${promoted}人がグレード2へ昇格 🎉`;
+  toast(m);
+});
+$("resetBtn").addEventListener("click",()=>{ cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)); people=seed(); save(); closeCard(); closeSettings(); renderAll(); toast("サンプルデータに戻しました"); });
+
+/* ===== 新人追加 ===== */
+$("nUnit").innerHTML=UNITS.map(u=>`<option ${u==='A'?'selected':''}>${u}</option>`).join("");
+function fillGradeSel(sel){ sel.innerHTML=cfg.grades.map(g=>`<option value="${g.id}">${g.name}</option>`).join(""); }
+fillGradeSel($("nGrade"));
+$("addBtn").addEventListener("click",()=>{ const f=$("addForm"); f.style.display=f.style.display==="none"?"block":"none"; });
+$("cancelNew").addEventListener("click",()=>{ $("addForm").style.display="none"; });
+$("saveNew").addEventListener("click",()=>{
+  const name=$("nName").value.trim(); if(!name){ alert("名前を入れてください"); return; }
+  const id=people.reduce((m,p)=>Math.max(m,p.id),0)+1;
+  people.push({ id, name, unit:$("nUnit").value, mentor:$("nMentor").value.trim(), grade:$("nGrade").value, test:0, testHist:[], done:{}, follow:false, memos:[] });
+  save(); renderAll(); $("addForm").style.display="none"; $("nName").value=""; $("nMentor").value="";
+  toast(`${name} を追加しました`);
+});
+
+/* ===== 設定 ===== */
+$("settingsBtn").addEventListener("click", openSettings);
+function openSettings(){
+  $("modal2").innerHTML=`
+    <div class="mhead"><div><h3>⚙ 設定</h3><div class="meta">数値やスキル項目はここでいつでも変更できます。</div></div>
+      <button class="sub" data-act="close">✕ 閉じる</button></div>
+    <div class="mbody">
+      <div class="sec"><div class="label">判定に使う数字</div>
+        <div class="row2">
+          <div class="field"><label>テスト合格ライン（点）</label><input type="number" id="setPass" value="${cfg.passLine}"/></div>
+          <div class="field"><label>要フォロー⚠️のスキル達成率（%未満）</label><input type="number" id="setFollow" value="${cfg.followSkillPct}"/></div>
+        </div></div>
+      ${cfg.grades.map((g,gi)=>`<div class="sec"><div class="label">スキル項目：${esc(g.name)}</div>
+        <div id="sklist${gi}">${g.skills.map(s=>skillEditRow(gi,s.id,s.label)).join("")}</div>
+        <button class="sub tiny" data-add="${gi}">＋ 項目を追加</button></div>`).join("")}
+      <div class="sec"><button data-act="savecfg">設定を保存</button></div>
+    </div>`;
+  const m=$("modal2");
+  m.querySelector('[data-act="close"]').addEventListener("click", closeSettings);
+  m.querySelector('[data-act="savecfg"]').addEventListener("click", saveSettings);
+  m.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>addSkillRow(+b.dataset.add)));
+  bindSkillDelete(m);
+  $("overlay2").classList.add("open");
+}
+function skillEditRow(gi,id,label){ return `<div class="skill-edit-row" data-gi="${gi}" data-id="${id||''}"><input value="${esc(label||'')}" placeholder="スキル名"/><button class="sub tiny" data-del="1">✕</button></div>`; }
+function bindSkillDelete(scope){ scope.querySelectorAll('[data-del]').forEach(b=>{ b.onclick=()=>b.parentNode.remove(); }); }
+function addSkillRow(gi){ const box=$("sklist"+gi); box.insertAdjacentHTML("beforeend", skillEditRow(gi,"","")); bindSkillDelete(box); }
+function saveSettings(){
+  const pass=parseInt($("setPass").value,10), fol=parseInt($("setFollow").value,10);
+  if(!isNaN(pass)) cfg.passLine=Math.max(0,Math.min(100,pass));
+  if(!isNaN(fol)) cfg.followSkillPct=Math.max(0,Math.min(100,fol));
+  cfg.grades.forEach((g,gi)=>{
+    const rows=[...document.querySelectorAll(`.skill-edit-row[data-gi="${gi}"]`)];
+    g.skills=rows.map(r=>{ const label=r.querySelector("input").value.trim(); if(!label) return null;
+      let id=r.dataset.id; if(!id) id=g.id.toLowerCase()+"-n"+(++cfg.seq); return {id,label}; }).filter(Boolean);
+  });
+  save(); closeSettings(); renderAll(); toast("設定を保存しました");
+}
+function closeSettings(){ $("overlay2").classList.remove("open"); }
+
+/* ===== 共通 ===== */
+$("sortSel").addEventListener("change",()=>{ state.sort=$("sortSel").value; renderList(); });
+$("viewTable").addEventListener("click",()=>{ state.view="table"; $("viewTable").classList.add("on"); $("viewCard").classList.remove("on"); renderList(); });
+$("viewCard").addEventListener("click",()=>{ state.view="card"; $("viewCard").classList.add("on"); $("viewTable").classList.remove("on"); renderList(); });
+$("overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") closeCard(); });
+$("overlay2").addEventListener("click",e=>{ if(e.target.id==="overlay2") closeSettings(); });
+
+function renderAll(){ renderKPIs(); renderChips(); renderList(); }
+renderAll();
+</script>
